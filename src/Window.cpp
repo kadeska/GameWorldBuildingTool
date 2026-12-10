@@ -14,7 +14,15 @@
 // imgui stuff
 //----------------------
 
-const char* items[] = { "Option A", "Option B", "Option C" };
+struct BuildingPieces 
+{
+	const char* corridor_corner = "models/kenney_modular-dungeon-kit_1.0/Models/FBX_format/corridor-corner.fbx";
+	const char* corridor = "models/kenney_modular-dungeon-kit_1.0/Models/FBX_format/corridor.fbx";
+    const char* corridor_intersection = "models/kenney_modular-dungeon-kit_1.0/Models/FBX_format/corridor-intersection.fbx";
+
+}buildingPieces;
+
+const char* items[] = { buildingPieces.corridor_corner, buildingPieces.corridor, buildingPieces.corridor_intersection };
 static int selectedItem = 0;
 
 //----------------------
@@ -23,13 +31,16 @@ static int selectedItem = 0;
 GLFWwindow* window = nullptr;
 
 // model paths
-std::string corridor_corner = "models/kenney_modular-dungeon-kit_1.0/Models/FBX_format/corridor-corner.fbx";
+//std::string corridor_corner = "models/kenney_modular-dungeon-kit_1.0/Models/FBX_format/corridor-corner.fbx";
 
 std::vector<GpuMesh> gpuMeshes;
 
 std::vector<ModelData> loadedModels = {};
 
 GLuint modelShader;
+
+// flag for if there is a model already in the que to be placed in the scene
+bool isPlacingModel = false;
 
 void windowlog(const char* prefix, const char* message)
 {
@@ -95,9 +106,8 @@ void openWindow(int width, int height, const char* title)
     scene.cameraTarget = glm::vec3(0.0f, 211.7f, 0.0f);
     scene.farPlane = 3000.0f;
     
-    // Before the render loop:
     scene.snapToGrid = true;
-    scene.gridSpacing = 100.0f; // Use 50 first so the snapping is easy to notice.
+    scene.gridSpacing = 100.0f;
 
 
 
@@ -112,9 +122,12 @@ void openWindow(int width, int height, const char* title)
             ImGui_ImplGlfw_NewFrame();
             ImGui::NewFrame();
 
-            ImGui::Begin("Hello", nullptr, ImGuiWindowFlags_AlwaysAutoResize);
+			ImGui::SetNextWindowPos(ImVec2(0, 0), ImGuiCond_Once);
+			ImGui::SetNextWindowSize(ImVec2(350, 200), ImGuiCond_Once);
 
-            if (ImGui::BeginCombo("Choose an option", items[selectedItem]))
+            ImGui::Begin("Builder", nullptr, /*ImGuiWindowFlags_AlwaysAutoResize |*/ ImGuiWindowFlags_NoMove);
+
+            if (ImGui::BeginCombo("Building Pieces", items[selectedItem]))
             {
                 for (int i = 0; i < IM_ARRAYSIZE(items); ++i)
                 {
@@ -130,47 +143,13 @@ void openWindow(int width, int height, const char* title)
                 ImGui::EndCombo();
             }
 
-            if (ImGui::Button("Click me"))
+            if (ImGui::Button("Load Piece"))
             {
                 std::cout << "Button clicked! Selected: " << items[selectedItem] << '\n';
 
-                std::string error;
+				
 
-                if (loadModel(corridor_corner, loadedModels.emplace_back(), error))
-                {
-                    windowlog("ModelLoader", "Model loaded successfully.");
-
-                    //const ModelData& model = loadedModels.back();
-                    //std::cout << "Model has " << model.meshes.size() << " meshes.\n";
-
-                    ModelData& model = loadedModels.back();
-
-                    for (MeshData& mesh : model.meshes)
-                    {
-                        if (mesh.vertices.empty() || mesh.indices.empty())
-                            continue;
-
-                        model.gpuMeshes.push_back(uploadMesh(mesh));
-                    }
-
-                    if (!model.gpuMeshes.empty())
-                    {
-                        scene.BeginPlacement();
-                    }
-
-                    scene.BeginPlacement();
-
-                    //std::cout << "Model meshes: " << model.meshes.size() << '\n';
-
-                    //for (const GpuMesh& mesh : gpuMeshes)
-                    //    std::cout << "GPU mesh indices: " << mesh.indexCount << '\n';
-                }
-                else
-                {
-                    loadedModels.pop_back();
-                    windowlog("ModelLoader", error.c_str());
-                    windowlog("ModelLoader", "Failed to load model.");
-                }
+				loadModelButtonClicked(items[selectedItem], loadedModels, scene);
             }
 
             ImGui::End();
@@ -206,6 +185,7 @@ void openWindow(int width, int height, const char* title)
                 {
                     newest.position = scene.placedPosition;
                     newest.placed = true;
+					isPlacingModel = false;
                 }
             }
 
@@ -273,4 +253,50 @@ void openWindow(int width, int height, const char* title)
 
     glfwDestroyWindow(window);
     glfwTerminate();
+}
+
+void loadModelButtonClicked(const char* modelPath, std::vector<ModelData>& loadedModels, SceneController& scene)
+{
+    if (isPlacingModel) 
+    {
+		return; // Prevent loading a new model while another is being placed
+    }
+    isPlacingModel = true;
+    std::string error;
+
+    if (loadModel(modelPath, loadedModels.emplace_back(), error))
+    {
+        windowlog("ModelLoader", "Model loaded successfully.");
+
+        //const ModelData& model = loadedModels.back();
+        //std::cout << "Model has " << model.meshes.size() << " meshes.\n";
+
+        ModelData& model = loadedModels.back();
+
+        for (MeshData& mesh : model.meshes)
+        {
+            if (mesh.vertices.empty() || mesh.indices.empty())
+                continue;
+
+            model.gpuMeshes.push_back(uploadMesh(mesh));
+        }
+
+        if (!model.gpuMeshes.empty())
+        {
+            scene.BeginPlacement();
+        }
+
+        scene.BeginPlacement();
+
+        //std::cout << "Model meshes: " << model.meshes.size() << '\n';
+
+        //for (const GpuMesh& mesh : gpuMeshes)
+        //    std::cout << "GPU mesh indices: " << mesh.indexCount << '\n';
+    }
+    else
+    {
+        loadedModels.pop_back();
+        windowlog("ModelLoader", error.c_str());
+        windowlog("ModelLoader", "Failed to load model.");
+    }
 }
