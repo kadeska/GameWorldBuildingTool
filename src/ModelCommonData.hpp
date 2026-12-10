@@ -33,7 +33,8 @@ struct GpuMesh
 
 struct ModelData
 {
-    int ID = -1;
+    int ID = 0;
+	std::string dir = ""; // Directory of the model file
     std::vector<MeshData> meshes;       // Existing CPU-side meshes
     std::vector<GpuMesh> gpuMeshes;     // Uploaded meshes for this model
 

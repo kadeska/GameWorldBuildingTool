@@ -10,6 +10,7 @@
 
 #include "ModelCommonData.hpp"
 
+int id = 0;
 
 
 bool loadModel(const std::filesystem::path& modelPath ,ModelData& output, std::string& error)
@@ -135,6 +136,10 @@ bool loadModel(const std::filesystem::path& modelPath ,ModelData& output, std::s
 
     }
 
+	
+
     output = std::move(loaded);
+    output.ID = id++;
+    output.dir = path;
     return true;
 }

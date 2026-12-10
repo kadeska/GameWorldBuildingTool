@@ -9,6 +9,8 @@
 
 #include "SceneController.hpp"
 
+#include "FileHelper.hpp"
+
 #include "Window.hpp"
 
 // imgui stuff
@@ -109,7 +111,7 @@ void openWindow(int width, int height, const char* title)
     scene.snapToGrid = true;
     scene.gridSpacing = 100.0f;
 
-
+    float angle = 0;
 
 
     while (!glfwWindowShouldClose(window))
@@ -152,6 +154,32 @@ void openWindow(int width, int height, const char* title)
 				loadModelButtonClicked(items[selectedItem], loadedModels, scene);
             }
 
+            ImGui::SliderFloat("Angle", &angle, 0.0f, 5.0f);
+            
+
+            if (ImGui::Button("Save")) 
+            {
+				std::cout << "Save button clicked! Saving model placements...\n";
+
+
+
+                //loadedModels.at(0).ID
+				//loadedModels.at(0).position
+
+                makeSaveFile();
+
+                for (ModelData& modelData : loadedModels)
+                {
+                    // Process each model data
+					std::cout << "Model Dir: " << modelData.dir << ", Model ID: " << modelData.ID << ", Position: ("
+						<< modelData.position.x << ", "
+						<< modelData.position.y << ", "
+						<< modelData.position.z << ")\n";
+					writeModelDataToFile(modelData);
+                }
+                
+            }
+
             ImGui::End();
             ImGui::Render();
         }
@@ -191,7 +219,7 @@ void openWindow(int width, int height, const char* title)
 
             const glm::mat4 view = scene.GetViewMatrix();
             const glm::mat4 projection = scene.GetProjectionMatrix(static_cast<float>(framebufferWidth) / framebufferHeight);
-            const float angle = static_cast<float>(glfwGetTime()) * 0.8f;
+            //const float angle = 0;// static_cast<float>(glfwGetTime()) * 0.8f;
 
             glUseProgram(modelShader);
 
